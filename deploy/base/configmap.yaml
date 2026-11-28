@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kube-app-config
+  labels:
+    app.kubernetes.io/name: kube-app
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+data:
+  APP_ENV: production
+  APP_DEBUG: "false"
+  # Logs sur la sortie standard : lus par kubectl logs et Alloy (#46)
+  LOG_CHANNEL: stderr
+  # Session dans un cookie : les 3 replicas n'ont rien à partager
+  SESSION_DRIVER: cookie
+  DB_CONNECTION: mysql
+  DB_HOST: mysql.database.svc.cluster.local
+  DB_PORT: "3306"
+  DB_DATABASE: app_database
+  DB_USERNAME: app_user

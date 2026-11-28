@@ -32,3 +32,33 @@ jobs:
           platforms: linux/amd64,linux/arm64
           push: ${{ github.event_name != 'pull_request' }}
           tags: ghcr.io/killianbelet/kube-app:${{ github.sha }}
+
+  # Les overlays doivent se construire (local et prod)
+  manifests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          for env in local prod; do
+            echo "== $env"
+            kubectl kustomize "deploy/overlays/$env" > /dev/null
+          done
+
+  # Après un push sur develop (suivi par Argo CD) : le nouveau tag est écrit dans deploy/base,
+  # Argo CD le voit et déploie l'image.
+  deploy-tag:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+    needs: [build-push, manifests]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tag de l'image
+        run: |
+          sed -i "s/^    newTag: .*/    newTag: ${GITHUB_SHA}/" deploy/base/kustomization.yaml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "deploy: image ${GITHUB_SHA::7} [skip ci]"
+          git pull --rebase
+          git push

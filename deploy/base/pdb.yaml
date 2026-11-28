@@ -1,0 +1,12 @@
+# Au plus une copie arrêtée à la fois pendant un drain de nœud
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: kube-app
+  labels:
+    app.kubernetes.io/name: kube-app
+spec:
+  minAvailable: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: kube-app
