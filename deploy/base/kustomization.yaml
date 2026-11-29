@@ -12,6 +12,7 @@ resources:
   - service.yaml
   - pdb.yaml
   - migrate-job.yaml
+  - servicemonitor.yaml
 
 # Tag = SHA du commit, mis à jour par la CI (.github/workflows/image.yml) à chaque push sur develop
 images:
