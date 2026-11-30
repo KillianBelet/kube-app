@@ -1,0 +1,15 @@
+# Local (kind) : https://app.127.0.0.1.sslip.io
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../base
+
+patches:
+  - target:
+      kind: ConfigMap
+      name: kube-app-config
+    patch: |
+      - op: add
+        path: /data/APP_URL
+        value: https://app.127.0.0.1.sslip.io

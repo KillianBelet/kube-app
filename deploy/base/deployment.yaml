@@ -1,0 +1,90 @@
+# Une copie par nœud (kube-1, kube-2, kube-3), servie par Traefik.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kube-app
+  labels:
+    app.kubernetes.io/name: kube-app
+  annotations:
+    # après les migrations (migrate-job.yaml)
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  replicas: 3
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: kube-app
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      # 3 nœuds, 3 replicas, anti-affinité requise : pas de place pour un pod en plus
+      maxSurge: 0
+      maxUnavailable: 1
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: kube-app
+    spec:
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  app.kubernetes.io/name: kube-app
+              topologyKey: kubernetes.io/hostname
+      # kube-1 porte aussi des pods (prod : pas de taint ; kind : taint du control plane)
+      tolerations:
+        - key: node-role.kubernetes.io/control-plane
+          operator: Exists
+          effect: NoSchedule
+      imagePullSecrets:
+        - name: ghcr-pull
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 33
+        runAsGroup: 33
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: app
+          image: ghcr.io/killianbelet/kube-app
+          ports:
+            - name: http
+              containerPort: 8080
+            - name: metrics
+              containerPort: 9090
+          envFrom:
+            - configMapRef:
+                name: kube-app-config
+            # APP_KEY, DB_PASSWORD : scellés dans kube-infra (platform/kube-app)
+            - secretRef:
+                name: kube-app-secrets
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 2
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 5
+            failureThreshold: 2
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi

@@ -1,0 +1,19 @@
+# Application kube-app (#55). Voir deploy/README.md.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: kube-app
+
+resources:
+  - configmap.yaml
+  - deployment.yaml
+  - service.yaml
+  - pdb.yaml
+  - migrate-job.yaml
+
+# Tag = SHA du commit, mis à jour par la CI (.github/workflows/image.yml) à chaque push sur develop
+images:
+  - name: ghcr.io/killianbelet/kube-app
+    newTag: a-renseigner
